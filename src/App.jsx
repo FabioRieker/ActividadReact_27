@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 // [CLAVE EXPOSICIÓN] Importación de componentes React.
 // Observa que TODOS los componentes propios empiezan por MAYÚSCULA.
@@ -10,6 +10,8 @@ import ListasYKeys from './components/04_ListasYKeys.jsx';
 import EventosYSeguridadXSS from './components/05_EventosYSeguridadXSS.jsx';
 import DemoIntegradora from './components/06_DemoIntegradora.jsx';
 
+const THEME_STORAGE_KEY = 'app_theme_v1';
+
 const SECCIONES = [
   { id: '01', titulo: '1. Sintaxis y Fragmentos', componente: SintaxisYFragmentos },
   { id: '02', titulo: '2. Expresiones y Estilos', componente: ExpresionesYEstilos },
@@ -19,41 +21,93 @@ const SECCIONES = [
   { id: '06', titulo: '6. Demo Integradora', componente: DemoIntegradora }
 ];
 
+function obtenerTemaInicial() {
+  try {
+    const guardado = localStorage.getItem(THEME_STORAGE_KEY);
+    if (guardado === 'light' || guardado === 'dark') {
+      return guardado;
+    }
+  } catch {
+    // Ignorar si localStorage no está disponible
+  }
+  return 'dark';
+}
+
 export default function App() {
   const [activa, setActiva] = useState('01');
+  const [tema, setTema] = useState(obtenerTemaInicial);
+
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) {
+      meta.setAttribute('content', tema);
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, tema);
+    } catch {
+      // Ignorar errores de almacenamiento
+    }
+  }, [tema]);
+
+  const alternarTema = () => {
+    setTema((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   // Localizamos dinámicamente el componente a renderizar según la pestaña activa
   const seccionActual = SECCIONES.find((sec) => sec.id === activa);
   const ComponenteActivo = seccionActual.componente;
 
   return (
-    <div className="layout">
-      <header className="header">
-        <div>
-          <h1>M10.2. JSX (JavaScript XML) con React</h1>
-          <p>Demostración interactiva para exposición en clase · Abre los archivos de src/components/ en VS Code</p>
-        </div>
-        <span className="pill">React 18 + Vite</span>
-      </header>
+    <div className={`app-shell ${tema === 'light' ? 'theme-light' : 'theme-dark'}`}>
+      <div className="layout">
+        <header className="header">
+          <div>
+            <h1>M10.2. JSX (JavaScript XML) con React</h1>
+            <p>
+              Prototipo funcional evolucionado · Abre los archivos de{' '}
+              <code className="code-inline">src/components/</code> en VS Code
+            </p>
+          </div>
+          <div className="header-actions">
+            <span className="pill">React 18 + Vite</span>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={alternarTema}
+              aria-pressed={tema === 'light'}
+            >
+              {tema === 'dark' ? '☀️ Modo claro' : '🌙 Modo oscuro'}
+            </button>
+          </div>
+        </header>
 
-      {/* Navegación generada dinámicamente con .map() y key única */}
-      <nav className="tabs" aria-label="Temas de JSX">
-        {SECCIONES.map((sec) => (
-          <button
-            key={sec.id}
-            type="button"
-            className={`tab-btn ${activa === sec.id ? 'active' : ''}`}
-            onClick={() => setActiva(sec.id)}
-          >
-            {sec.titulo}
-          </button>
-        ))}
-      </nav>
+        {/* Navegación generada dinámicamente con .map() y key única */}
+        <nav className="tabs" aria-label="Temas de JSX">
+          {SECCIONES.map((sec) => (
+            <button
+              key={sec.id}
+              type="button"
+              className={`tab-btn ${activa === sec.id ? 'active' : ''}`}
+              aria-current={activa === sec.id ? 'page' : undefined}
+              onClick={() => setActiva(sec.id)}
+            >
+              {sec.titulo}
+            </button>
+          ))}
+        </nav>
 
-      {/* Renderizamos el componente seleccionado */}
-      <main>
-        <ComponenteActivo />
-      </main>
+        {/* Renderizamos el componente seleccionado */}
+        <main>
+          <ComponenteActivo />
+        </main>
+
+        <footer className="footer">
+          <span>
+            Desarrollado por <strong>Fabio Rieker</strong> · Módulo: Desarrollo de Interfaces (DAM2)
+          </span>
+          <span>&copy; {new Date().getFullYear()} · M10.2 JSX con React</span>
+        </footer>
+      </div>
     </div>
   );
 }
