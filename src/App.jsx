@@ -76,7 +76,7 @@ export default function App() {
               onClick={alternarTema}
               aria-pressed={tema === 'light'}
             >
-              {tema === 'dark' ? '☀️ Modo claro' : '🌙 Modo oscuro'}
+              {tema === 'dark' ? 'Modo claro' : 'Modo oscuro'}
             </button>
           </div>
         </header>

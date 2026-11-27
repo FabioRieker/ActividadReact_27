@@ -69,13 +69,13 @@ export default function SintaxisYFragmentos() {
 
             {tieneError && (
               <p id="error-campo-alumno" role="alert" className="alert-error">
-                ⚠️ El nombre debe contener al menos 3 caracteres.
+                Error: el nombre debe contener al menos 3 caracteres.
               </p>
             )}
 
             {esValido && (
               <p id="saludo-campo-alumno" role="status" className="alert-success">
-                ✅ Bienvenido/a al portal, {nombreLimpio}
+                Bienvenido/a al portal, {nombreLimpio}
               </p>
             )}
           </div>

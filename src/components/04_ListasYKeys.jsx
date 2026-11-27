@@ -105,7 +105,7 @@ export default function ListasYKeys() {
 
       {errorDuplicado && (
         <p id="error-duplicado-modulo" role="alert" className="alert-error">
-          ⚠️ {errorDuplicado}
+          {errorDuplicado}
         </p>
       )}
 

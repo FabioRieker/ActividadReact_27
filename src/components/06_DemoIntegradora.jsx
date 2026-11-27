@@ -333,7 +333,7 @@ export default function DemoIntegradora() {
 
           {errorFormulario && (
             <p role="alert" className="alert-error">
-              ⚠️ {errorFormulario}
+              Error: {errorFormulario}
             </p>
           )}
 

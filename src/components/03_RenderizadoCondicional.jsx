@@ -81,13 +81,13 @@ export default function RenderizadoCondicional() {
 
           {notificaciones > 0 && (
             <p role="status" style={{ color: 'var(--green-text)', fontWeight: 'bold' }}>
-              🔔 Tienes {notificaciones} {notificaciones === 1 ? 'aviso pendiente' : 'avisos pendientes'}.
+              Tienes {notificaciones} {notificaciones === 1 ? 'aviso pendiente' : 'avisos pendientes'}.
             </p>
           )}
 
           {notificaciones === 0 && (
             <p role="status" className="empty-state" style={{ padding: '0.85rem', marginTop: '0.5rem' }}>
-              ✅ Estás al día. No tienes notificaciones pendientes
+              Estás al día. No tienes notificaciones pendientes
             </p>
           )}
         </div>
