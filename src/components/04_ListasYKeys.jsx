@@ -21,20 +21,33 @@ const MODULOS_INICIALES = [
 export default function ListasYKeys() {
   const [modulos, setModulos] = useState(MODULOS_INICIALES);
   const [nuevoNombre, setNuevoNombre] = useState('');
+  const [busqueda, setBusqueda] = useState('');
+  const [errorDuplicado, setErrorDuplicado] = useState('');
 
   const agregarModulo = (e) => {
     e.preventDefault();
-    if (!nuevoNombre.trim()) return;
+    const nombreLimpio = nuevoNombre.trim();
+    if (!nombreLimpio) return;
+
+    const yaExiste = modulos.some(
+      (m) => m.nombre.trim().toLowerCase() === nombreLimpio.toLowerCase()
+    );
+
+    if (yaExiste) {
+      setErrorDuplicado(`Error: el módulo "${nombreLimpio}" ya existe en el catálogo.`);
+      return;
+    }
 
     const nuevo = {
       id: `mod-${Date.now()}`, // ID único estable (mejor que usar el índice del array)
       codigo: 'OPT',
-      nombre: nuevoNombre.trim(),
+      nombre: nombreLimpio,
       horas: 60
     };
     // Insertamos al principio para demostrar que React conserva la identidad de cada fila
     setModulos([nuevo, ...modulos]);
     setNuevoNombre('');
+    setErrorDuplicado('');
   };
 
   const eliminarModulo = (idAEliminar) => {
@@ -45,6 +58,13 @@ export default function ListasYKeys() {
     setModulos([...modulos].reverse());
   };
 
+  const termino = busqueda.trim().toLowerCase();
+  const modulosFiltrados = modulos.filter(
+    (m) =>
+      m.nombre.toLowerCase().includes(termino) ||
+      m.codigo.toLowerCase().includes(termino)
+  );
+
   return (
     <section className="card">
       <h2>4. Listas Dinámicas con .map() y la prop key</h2>
@@ -53,29 +73,72 @@ export default function ListasYKeys() {
         que el algoritmo de reconciliación (Virtual DOM) identifique cambios con precisión.
       </p>
 
-      <form onSubmit={agregarModulo} style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <input
-          type="text"
-          className="input"
-          style={{ flex: '1 1 260px', marginTop: 0 }}
-          placeholder="Añadir nuevo módulo al principio de la lista..."
-          value={nuevoNombre}
-          onChange={(e) => setNuevoNombre(e.target.value)}
-        />
+      <form
+        onSubmit={agregarModulo}
+        aria-label="Añadir nuevo módulo"
+        style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'flex-end' }}
+      >
+        <div style={{ flex: '1 1 260px' }}>
+          <label htmlFor="nuevo-modulo-input" style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-soft)' }}>
+            Nuevo módulo:
+          </label>
+          <input
+            id="nuevo-modulo-input"
+            name="nuevoNombre"
+            type="text"
+            className="input"
+            placeholder="Añadir nuevo módulo al principio de la lista..."
+            value={nuevoNombre}
+            onChange={(e) => {
+              setNuevoNombre(e.target.value);
+              if (errorDuplicado) setErrorDuplicado('');
+            }}
+            aria-invalid={errorDuplicado ? 'true' : undefined}
+            aria-describedby={errorDuplicado ? 'error-duplicado-modulo' : undefined}
+          />
+        </div>
         <button type="submit" className="btn">Añadir módulo</button>
         <button type="button" className="btn btn-secondary" onClick={invertirOrden}>
           Invertir orden
         </button>
       </form>
 
+      {errorDuplicado && (
+        <p id="error-duplicado-modulo" role="alert" className="alert-error">
+          ⚠️ {errorDuplicado}
+        </p>
+      )}
+
+      <search style={{ marginTop: '1rem' }}>
+        <label htmlFor="buscar-modulo-input" style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-soft)' }}>
+          Buscar en el catálogo (por nombre o código):
+        </label>
+        <input
+          id="buscar-modulo-input"
+          name="busqueda"
+          type="search"
+          className="input"
+          placeholder="Ej.: DI, PSP, Interfaces..."
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+        />
+      </search>
+
+      <p className="subtitle" role="status" style={{ marginTop: '0.85rem', marginBottom: '0.25rem' }}>
+        Mostrando <strong>{modulosFiltrados.length}</strong> de <strong>{modulos.length}</strong> módulos
+      </p>
+
       <ul className="list">
-        {modulos.map((modulo) => (
+        {modulosFiltrados.map((modulo) => (
           // [CLAVE EXPOSICIÓN] La `key` va siempre en el elemento raíz del `.map()`
           <li key={modulo.id} className="list-item">
             <div>
               <span className="pill" style={{ marginRight: '0.6rem' }}>{modulo.codigo}</span>
               <strong>{modulo.nombre}</strong>
-              <span style={{ color: '#94a3b8', marginLeft: '0.5rem', fontSize: '0.85rem' }}>
+              <span style={{ color: 'var(--muted)', marginLeft: '0.5rem', fontSize: '0.85rem' }}>
                 ({modulo.horas} h · key: <code className="code-inline">{modulo.id}</code>)
               </span>
             </div>
@@ -83,6 +146,7 @@ export default function ListasYKeys() {
               type="button"
               className="btn btn-danger"
               onClick={() => eliminarModulo(modulo.id)}
+              aria-label={`Eliminar módulo ${modulo.nombre}`}
             >
               Eliminar
             </button>
@@ -90,9 +154,11 @@ export default function ListasYKeys() {
         ))}
       </ul>
 
-      {modulos.length === 0 && (
-        <p className="subtitle" style={{ marginTop: '0.75rem' }}>
-          No quedan módulos en la lista. Añade uno nuevo arriba.
+      {modulosFiltrados.length === 0 && (
+        <p className="empty-state">
+          {modulos.length === 0
+            ? 'No quedan módulos en la lista. Añade uno nuevo arriba.'
+            : `No se encontraron módulos que coincidan con "${busqueda}".`}
         </p>
       )}
 
