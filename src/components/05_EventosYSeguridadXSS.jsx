@@ -18,17 +18,20 @@ import { useRef, useState } from 'react';
 const PAYLOADS_XSS = [
   {
     id: 'xss-img',
-    etiqueta: 'Cargar payload XSS 1 (<img>)',
+    etiquetaCorta: '<img> onerror',
+    etiquetaAccesible: 'Cargar payload XSS de prueba: <img> onerror',
     payload: "<img src='x' onerror=\"alert('Ataque XSS vía img onerror')\" />"
   },
   {
     id: 'xss-script',
-    etiqueta: 'Cargar payload XSS 2 (<script>)',
+    etiquetaCorta: '<script>',
+    etiquetaAccesible: 'Cargar payload XSS de prueba: <script>',
     payload: "<script>document.cookie='sesion=robada'; alert('XSS Script');</script>"
   },
   {
     id: 'xss-svg',
-    etiqueta: 'Cargar payload XSS 3 (<svg>)',
+    etiquetaCorta: '<svg> onload',
+    etiquetaAccesible: 'Cargar payload XSS de prueba: <svg> onload',
     payload: "<svg onload=\"alert('XSS vía SVG')\"><a href=\"javascript:alert('XSS')\">Enlace</a></svg>"
   }
 ];
@@ -38,10 +41,11 @@ export default function EventosYSeguridadXSS() {
   const [entradaUsuario, setEntradaUsuario] = useState(PAYLOADS_XSS[0].payload);
   const contadorIdRef = useRef(0);
 
-  const registrarEvento = (descripcion) => {
+  const registrarEvento = (tipo, descripcion) => {
     contadorIdRef.current += 1;
     const nuevoEvento = {
       id: `ev-${Date.now()}-${contadorIdRef.current}`,
+      tipo,
       hora: new Date().toLocaleTimeString(),
       descripcion
     };
@@ -50,17 +54,17 @@ export default function EventosYSeguridadXSS() {
 
   // Manejador sin parámetros (se pasa como referencia: onClick={manejarClickSimple})
   const manejarClickSimple = () => {
-    registrarEvento('Clic simple registrado mediante onClick={fn}');
+    registrarEvento('Simple', 'Clic registrado con onClick={fn}');
   };
 
   // Manejador con parámetros (requiere función flecha: onClick={() => manejarConParametro(...)})
   const manejarConParametro = (accion) => {
-    registrarEvento(`Acción ejecutada con parámetro: "${accion}"`);
+    registrarEvento('Param', `Acción ejecutada: "${accion}"`);
   };
 
   const cargarPayloadPrueba = (item) => {
     setEntradaUsuario(item.payload);
-    registrarEvento(`Payload cargado: ${item.etiqueta}`);
+    registrarEvento('XSS', `Payload cargado: ${item.etiquetaCorta}`);
   };
 
   const limpiarHistorial = () => {
@@ -76,8 +80,22 @@ export default function EventosYSeguridadXSS() {
 
       <div className="grid-2">
         <div className="box box-success">
-          <h3>Auditoría de Eventos (últimos 5)</h3>
-          <div className="btn-row" style={{ marginBottom: '0.75rem' }}>
+          <div className="panel-header">
+            <div className="panel-title-group">
+              <h3>Auditoría de Eventos</h3>
+              <span className="pill">{historialEventos.length} / 5</span>
+            </div>
+            <button
+              type="button"
+              className="btn btn-danger btn-sm"
+              onClick={limpiarHistorial}
+              disabled={historialEventos.length === 0}
+            >
+              Limpiar historial
+            </button>
+          </div>
+
+          <div className="btn-row" style={{ marginTop: 0, marginBottom: '0.85rem' }}>
             {/* Referencia directa a la función */}
             <button type="button" className="btn" onClick={manejarClickSimple}>
               onClick=&#123;fn&#125;
@@ -90,26 +108,21 @@ export default function EventosYSeguridadXSS() {
             >
               onClick=&#123;() =&gt; fn(arg)&#125;
             </button>
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={limpiarHistorial}
-              disabled={historialEventos.length === 0}
-            >
-              Limpiar historial
-            </button>
           </div>
 
           {historialEventos.length === 0 ? (
-            <p className="empty-state" style={{ padding: '0.85rem' }}>
-              No hay eventos registrados todavía. Pulsa algún botón para auditar acciones.
+            <p className="empty-state" style={{ padding: '1rem', marginTop: 0 }}>
+              No hay eventos registrados todavía. Pulsa algún botón para iniciar la auditoría.
             </p>
           ) : (
-            <ul className="list" aria-label="Historial de los últimos 5 eventos">
+            <ul className="list" style={{ marginTop: 0 }} aria-label="Historial de los últimos 5 eventos">
               {historialEventos.map((ev) => (
-                <li key={ev.id} className="list-item" style={{ fontSize: '0.88rem' }}>
-                  <span>{ev.descripcion}</span>
-                  <span className="pill" style={{ whiteSpace: 'nowrap' }}>{ev.hora}</span>
+                <li key={ev.id} className="audit-item">
+                  <div className="audit-item-main">
+                    <span className="badge badge-ok">{ev.tipo}</span>
+                    <span className="audit-text">{ev.descripcion}</span>
+                  </div>
+                  <span className="audit-time">{ev.hora}</span>
                 </li>
               ))}
             </ul>
@@ -117,53 +130,58 @@ export default function EventosYSeguridadXSS() {
         </div>
 
         <div className="box box-warn">
-          <h3>Escapado automático contra XSS</h3>
-          <label htmlFor="xss-input" style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-soft)' }}>
-            Introduce HTML o un payload XSS:
-          </label>
-          <input
-            id="xss-input"
-            name="xssInput"
-            type="text"
-            className="input"
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={entradaUsuario}
-            onChange={(e) => setEntradaUsuario(e.target.value)}
-          />
-
-          <p style={{ marginTop: '0.75rem', fontSize: '0.85rem', color: 'var(--muted)', fontWeight: 600 }}>
-            Banco de pruebas — Cargar payload XSS de prueba:
-          </p>
-          <div className="btn-row" style={{ marginTop: '0.35rem' }}>
-            {PAYLOADS_XSS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => cargarPayloadPrueba(item)}
-              >
-                {item.etiqueta}
-              </button>
-            ))}
+          <div className="panel-header">
+            <h3>Escapado automático contra XSS</h3>
+            <span className="badge badge-ok">Texto seguro</span>
           </div>
 
-          <div
-            style={{
-              marginTop: '0.75rem',
-              padding: '0.65rem',
-              backgroundColor: 'var(--surface)',
-              border: '1px solid var(--border)',
-              borderRadius: '8px',
-              fontFamily: 'Consolas, monospace',
-              fontSize: '0.85rem',
-              wordBreak: 'break-all',
-              color: 'var(--text)'
-            }}
-          >
-            {/* JSX escapa automáticamente esta cadena: NO se ejecuta el script */}
-            <strong>Salida renderizada segura:</strong> {entradaUsuario}
+          <div className="field-group" style={{ marginBottom: '0.85rem' }}>
+            <label htmlFor="xss-input">Introduce HTML o un payload XSS:</label>
+            <input
+              id="xss-input"
+              name="xssInput"
+              type="text"
+              className="input input-mono"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={entradaUsuario}
+              onChange={(e) => setEntradaUsuario(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <span style={{ fontSize: '0.82rem', color: 'var(--muted)', fontWeight: 600 }}>
+              Cargar payload XSS de prueba:
+            </span>
+            <div className="payload-grid">
+              {PAYLOADS_XSS.map((item) => {
+                const activo = entradaUsuario === item.payload;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`btn-payload ${activo ? 'active' : ''}`}
+                    aria-pressed={activo}
+                    aria-label={item.etiquetaAccesible}
+                    onClick={() => cargarPayloadPrueba(item)}
+                  >
+                    {item.etiquetaCorta}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="xss-output">
+            <div className="xss-output-header">
+              <span>Salida renderizada segura</span>
+              <span>Escapado por JSX</span>
+            </div>
+            <div className="xss-output-body">
+              {/* JSX escapa automáticamente esta cadena: NO se ejecuta el script */}
+              {entradaUsuario || <span style={{ color: 'var(--muted)' }}>(sin contenido)</span>}
+            </div>
           </div>
         </div>
       </div>
