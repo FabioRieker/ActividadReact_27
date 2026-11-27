@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 // ============================================================================
 // [CLAVE EXPOSICIÓN 5] EVENTOS EN JSX Y SEGURIDAD AUTOMÁTICA CONTRA XSS
@@ -15,36 +15,69 @@ import { useState } from 'react';
 //      pinta como texto plano seguro sin ejecutar código JavaScript.
 // ============================================================================
 
+const PAYLOADS_XSS = [
+  {
+    id: 'xss-img',
+    etiqueta: 'Cargar payload XSS 1 (<img>)',
+    payload: "<img src='x' onerror=\"alert('Ataque XSS vía img onerror')\" />"
+  },
+  {
+    id: 'xss-script',
+    etiqueta: 'Cargar payload XSS 2 (<script>)',
+    payload: "<script>document.cookie='sesion=robada'; alert('XSS Script');</script>"
+  },
+  {
+    id: 'xss-svg',
+    etiqueta: 'Cargar payload XSS 3 (<svg>)',
+    payload: "<svg onload=\"alert('XSS vía SVG')\"><a href=\"javascript:alert('XSS')\">Enlace</a></svg>"
+  }
+];
+
 export default function EventosYSeguridadXSS() {
-  const [ultimoEvento, setUltimoEvento] = useState('Ninguno todavía');
-  const [entradaUsuario, setEntradaUsuario] = useState(
-    "<img src=x onerror='alert('Ataque XSS')' /> <script>alert('Hack')</script>"
-  );
+  const [historialEventos, setHistorialEventos] = useState([]);
+  const [entradaUsuario, setEntradaUsuario] = useState(PAYLOADS_XSS[0].payload);
+  const contadorIdRef = useRef(0);
+
+  const registrarEvento = (descripcion) => {
+    contadorIdRef.current += 1;
+    const nuevoEvento = {
+      id: `ev-${Date.now()}-${contadorIdRef.current}`,
+      hora: new Date().toLocaleTimeString(),
+      descripcion
+    };
+    setHistorialEventos((prev) => [nuevoEvento, ...prev].slice(0, 5));
+  };
 
   // Manejador sin parámetros (se pasa como referencia: onClick={manejarClickSimple})
   const manejarClickSimple = () => {
-    setUltimoEvento(`Clic simple registrado a las ${new Date().toLocaleTimeString()}`);
+    registrarEvento('Clic simple registrado mediante onClick={fn}');
   };
 
   // Manejador con parámetros (requiere función flecha: onClick={() => manejarConParametro(...)})
   const manejarConParametro = (accion) => {
-    setUltimoEvento(`Acción ejecutada con parámetro: "${accion}"`);
+    registrarEvento(`Acción ejecutada con parámetro: "${accion}"`);
+  };
+
+  const cargarPayloadPrueba = (item) => {
+    setEntradaUsuario(item.payload);
+    registrarEvento(`Payload cargado: ${item.etiqueta}`);
+  };
+
+  const limpiarHistorial = () => {
+    setHistorialEventos([]);
   };
 
   return (
     <section className="card">
       <h2>5. Manejo de Eventos y Protección Nativa contra XSS</h2>
       <p className="subtitle">
-        Prueba los botones de eventos y comprueba cómo JSX neutraliza automáticamente código HTML/JS malicioso.
+        Audita los últimos eventos de usuario y comprueba cómo JSX neutraliza automáticamente código HTML/JS malicioso.
       </p>
 
       <div className="grid-2">
         <div className="box box-success">
-          <h3>Sintaxis de Eventos (Synthetic Events)</h3>
-          <p style={{ fontSize: '0.9rem', color: '#cbd5e1' }}>
-            Último evento: <strong style={{ color: '#38bdf8' }}>{ultimoEvento}</strong>
-          </p>
-          <div className="btn-row">
+          <h3>Auditoría de Eventos (últimos 5)</h3>
+          <div className="btn-row" style={{ marginBottom: '0.75rem' }}>
             {/* Referencia directa a la función */}
             <button type="button" className="btn" onClick={manejarClickSimple}>
               onClick=&#123;fn&#125;
@@ -57,32 +90,80 @@ export default function EventosYSeguridadXSS() {
             >
               onClick=&#123;() =&gt; fn(arg)&#125;
             </button>
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={limpiarHistorial}
+              disabled={historialEventos.length === 0}
+            >
+              Limpiar historial
+            </button>
           </div>
+
+          {historialEventos.length === 0 ? (
+            <p className="empty-state" style={{ padding: '0.85rem' }}>
+              No hay eventos registrados todavía. Pulsa algún botón para auditar acciones.
+            </p>
+          ) : (
+            <ul className="list" aria-label="Historial de los últimos 5 eventos">
+              {historialEventos.map((ev) => (
+                <li key={ev.id} className="list-item" style={{ fontSize: '0.88rem' }}>
+                  <span>{ev.descripcion}</span>
+                  <span className="pill" style={{ whiteSpace: 'nowrap' }}>{ev.hora}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <div className="box box-warn">
           <h3>Escapado automático contra XSS</h3>
-          <label htmlFor="xss-input">Introduce HTML o un payload XSS:</label>
+          <label htmlFor="xss-input" style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-soft)' }}>
+            Introduce HTML o un payload XSS:
+          </label>
           <input
             id="xss-input"
+            name="xssInput"
             type="text"
             className="input"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
             value={entradaUsuario}
             onChange={(e) => setEntradaUsuario(e.target.value)}
           />
+
+          <p style={{ marginTop: '0.75rem', fontSize: '0.85rem', color: 'var(--muted)', fontWeight: 600 }}>
+            Banco de pruebas — Cargar payload XSS de prueba:
+          </p>
+          <div className="btn-row" style={{ marginTop: '0.35rem' }}>
+            {PAYLOADS_XSS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => cargarPayloadPrueba(item)}
+              >
+                {item.etiqueta}
+              </button>
+            ))}
+          </div>
+
           <div
             style={{
               marginTop: '0.75rem',
               padding: '0.65rem',
-              backgroundColor: '#1e293b',
+              backgroundColor: 'var(--surface)',
+              border: '1px solid var(--border)',
               borderRadius: '8px',
               fontFamily: 'Consolas, monospace',
               fontSize: '0.85rem',
-              wordBreak: 'break-all'
+              wordBreak: 'break-all',
+              color: 'var(--text)'
             }}
           >
             {/* JSX escapa automáticamente esta cadena: NO se ejecuta el script */}
-            Salida renderizada segura: {entradaUsuario}
+            <strong>Salida renderizada segura:</strong> {entradaUsuario}
           </div>
         </div>
       </div>
